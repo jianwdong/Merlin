@@ -1,104 +1,129 @@
-# Merlin: A Computed Tomography Vision–Language Foundation Model and Dataset
+# Merlin Reader
 
-[![Nature Paper](https://img.shields.io/badge/Nature-Paper-blue?style=for-the-badge)](https://doi.org/10.1038/s41586-026-10181-8)    [![arXiv](https://img.shields.io/badge/arXiv-2406.06512-b31b1b.svg?style=for-the-badge)](https://arxiv.org/abs/2406.06512)    [![Hugging Face](https://huggingface.co/datasets/huggingface/badges/resolve/main/model-on-hf-md.svg)](https://huggingface.co/stanfordmimi/Merlin)    [![Merlin Dataset](https://img.shields.io/badge/Merlin%20Dataset-darkgreen?style=for-the-badge)](https://stanfordaimi.azurewebsites.net/datasets/60b9c7ff-877b-48ce-96c3-0194c8205c40)    [![Watch the Talk on YouTube](https://img.shields.io/badge/YouTube-Talk-red?style=for-the-badge&logo=youtube)](https://youtu.be/XWmCkbpXOUw?si=6GggZgj9U4kbLAKx)
+**Drag an abdominal CT into your browser, see exactly what the AI is looking at, and get its findings, risk scores and a draft report, all on your own computer.**
 
-*Merlin is a 3D VLM for computed tomography that leverages both structured electronic health records (EHR) and unstructured radiology reports for pretraining. ([Nature 2026](https://www.nature.com/articles/s41586-026-10181-8))*
+Stanford's [Merlin](https://www.nature.com/articles/s41586-026-10181-8)
+(Nature, 2026) is an AI model that reads a whole abdominal CT at once. It was
+trained on abdominal CTs from Stanford, together with their radiology reports
+and the patients' diagnosis codes. Stanford released it as code for programmers.
+This project puts it behind a simple page that a radiologist, trainee or
+researcher can use without writing any code. It is the Merlin version of the
+[NV-Reason-CT Reader](https://github.com/jianwdong/NV-Reason-CT).
 
-![Key Graphic](documentation/assets/overview.png)
+> **For research and teaching only.** This is not a medical device. The model
+> can miss findings and can report findings that are not there. Do not use it
+> for diagnosis or treatment decisions.
 
-## ⚡️ Installation
+## What it does
 
-To install Merlin, you can simply run:
+- **Opens the scans you already have.** Drag in a DICOM folder or `.zip` from
+  a PACS export, or a NIfTI (`.nii`) file. A stack of JPEG or PNG slices also
+  works as a last resort.
+- **Shows you what the AI sees.** Scroll through the exact box Merlin reads
+  (33.6 × 33.6 × 48 cm), in axial, coronal and sagittal views. Press **O** to
+  switch to the **original** full-resolution scan, with Merlin's box outlined.
+  Keys **1–4** switch between soft tissue, lung, liver and bone windows, and
+  **F** enlarges the image.
+- **Measures.** Hover to read Hounsfield units, draw a **ruler** (R) for
+  distances, or draw an **oval ROI** (E) for mean, SD, min/max and area. Use
+  your PACS for clinical measurements.
+- **Scores findings.** Merlin rates 35 common findings, such as ascites,
+  hydronephrosis or appendicitis, as closer to "present" or "absent". You can
+  also type in any finding of your own.
+- **Predicts diagnosis codes and five-year risk.** Merlin estimates the chance
+  of 1,692 diagnosis groups, and of developing six diseases within five years
+  (cardiovascular disease, ischemic heart disease, hypertension, diabetes,
+  chronic kidney disease and osteoporosis).
+- **Writes a draft report.** On request, Merlin writes a findings report one
+  organ system at a time. This uses a separate, much larger model.
+- **Exports a case summary.** One click saves a single file named after the
+  study, with key images, measurements and all of Merlin's results. It opens in
+  any browser and prints to PDF.
+- **Keeps scans private.** Everything runs on the computer you start it on.
+  Nothing is uploaded.
 
-```bash
-pip install merlin-vlm
-```
+## What you need
 
-For an editable installation, use the following commands to clone and install this repository.
+- A Mac with Apple silicon, or a Linux computer with an NVIDIA graphics card.
+  Windows has not been tested.
+- For the draft report: **32 GB of memory** on a Mac, or 16 GB or more on the
+  graphics card. Everything else needs much less.
+- Disk space: a few GB for the main models, plus 25 GB if you use the report.
+  The models download the first time you use them.
 
-```bash
-conda create --name merlin python==3.10
-conda activate merlin
+## Set it up on a Mac (one time)
 
-git clone https://github.com/StanfordMIMI/Merlin.git
-cd Merlin
-pip install -e .
+1. Install [Miniforge](https://github.com/conda-forge/miniforge), a free
+   Python installer. Download the macOS arm64 version and follow its
+   instructions.
+2. Download this project: click the green **Code** button at the top of this
+   page, choose **Download ZIP**, and unzip it. (You can also clone it with
+   GitHub Desktop.)
+3. Open **Terminal**. Type `cd` followed by a space, drag the unzipped
+   `Merlin` folder onto the Terminal window, and press Return. Then paste
+   these two commands one at a time. The second takes a few minutes.
 
-# Alternatively, to install exact package versions as tested:
-# uv sync
-```
+   ```bash
+   conda create -y -n merlin python=3.10
+   ```
 
-## 🚀 Inference with Merlin
+   ```bash
+   conda run -n merlin python -m pip install -e . -r webapp/requirements.txt
+   ```
 
-To create a Merlin model with both image and text embeddings enabled, use the following:
+## Use it
 
-```python
-from merlin import Merlin
+1. In the `webapp` folder, double-click **`start_mac.command`**. A Terminal
+   window opens; leave it open while you work. Your browser then opens the
+   reader. The first time, the models download before the page says
+   **Ready**.
+2. Drop in a scan and check the image. If anatomy you care about is outside
+   the dashed box on the **Original** view, Merlin can't see it.
+3. Merlin's results appear under **Findings**, **Phenotypes** and
+   **5-year risk**. For a draft report, open **Report**, click **Load report
+   model** (the first time takes a while), then **Generate report**.
+4. When you're done, close the Terminal window to stop the reader.
 
-model = Merlin()
-```
+If macOS won't open `start_mac.command` because it comes from an unidentified
+developer, open **System Settings › Privacy & Security** and click
+**Open Anyway**.
 
-To initialize the model with **only image embeddings** active, use:
+## Tips for good results
 
-```python
-from merlin import Merlin
+- **Use abdominal or abdomen–pelvis CTs.** That is what Merlin learned from.
+  Chest-only, head or other scans are outside its training.
+- **Use DICOM or NIfTI whenever you can.** JPEGs lose the Hounsfield units the
+  model relies on.
+- **Read the scores as hints, not answers.** A finding score only says whether
+  the scan is closer to "present" or "absent" phrases; the phenotype and risk
+  numbers are not calibrated probabilities. Click a finding to see the exact
+  phrases behind it.
+- **Small findings can be missed.** Merlin looks at the scan at 1.5 mm in
+  plane and 3 mm between slices.
 
-model = Merlin(ImageEmbedding=True)
-```
+## How it works
 
-To initialize the model for **phenotype classification**, use:
+The reader turns your files into a single 3D volume and runs Stanford's own
+preprocessing code on it. It then gives that volume to Merlin's original,
+unmodified models. For technical details, settings, and the programming
+interface, see [webapp/README.md](webapp/README.md).
 
-```python
-from merlin import Merlin
+## Credits and license
 
-model = Merlin(PhenotypeCls=True)
-```
+- The AI model, its training and the original research code are by the
+  Stanford Machine Intelligence for Medical Imaging group (MIMI):
+  [paper](https://www.nature.com/articles/s41586-026-10181-8),
+  [model weights](https://huggingface.co/stanfordmimi/Merlin), and
+  [original repository](https://github.com/StanfordMIMI/Merlin). Stanford's
+  original README, including how to use Merlin from Python and how to get the
+  Merlin dataset, is kept in [MERLIN_README.md](MERLIN_README.md).
+- This project adds the reader in the [`webapp`](webapp) folder, released
+  under the MIT License (see [webapp/LICENSE](webapp/LICENSE)).
+- Merlin's code and weights are released under the MIT License (see
+  [LICENSE](LICENSE)).
 
-To initialize the model for **five-year disease prediction**, use:
+If you use Merlin in your work, please cite the paper:
 
-```python
-from merlin import Merlin
-
-model = Merlin(FiveYearPred=True)
-```
-
-To initialize the model for **radiology report generation**, use:
-
-```python
-from merlin import Merlin
-
-model = Merlin(RadiologyReport=True)
-```
-
-#### For inference on a demo CT scan, please check out the [general demo](documentation/demo.py) and [report generation demo](documentation/report_generation_demo.py).
-
-#### For additional information, please read the [inference documentation](documentation/inference.md) and [report generation documentation](documentation/report_generation.md).
-
-#### For segmentation, we integrated Merlin with nnU-Net framework. Please refer to the [Merlin segmentation repository](https://github.com/ashwinkumargb/Merlin-nnUNet) and its README for detailed setup and inference instructions.
-
-#### For a code-first walkthrough of the Merlin codebase, please check out this [blog](https://urldefense.com/v3/__https://passthetorch.dev/posts/deep-dive-into-merlin/__;!!G92We9drHetJ8EofZw!Z0a3-_4uuVWoAUwvJWSw5kj19m15l0bkqc64EveKRMXUceD7ezETrpV2weXxJe6wgUyoYxLFRY3u75ykWYnClE9L$).
-
-## 📂 Merlin Abdominal CT Dataset
-
-We are excited to release the **Merlin Abdominal CT Dataset** to the community!
-
-For details on accessing and using the dataset, please see the [download documentation](documentation/download.md)!
-
-## 🤝 Community
-
-Models, datasets, and tools built on Merlin by the community are indexed in [`community/`](community). Please see here on [how to add yours](community/CONTRIBUTING.md).
-
-## 📎 Citation
-
-If you find this repository useful for your work, please cite the cite the [Nature paper](https://www.nature.com/articles/s41586-026-10181-8):
-
-```bibtex
-@article{blankemeier_kumar2026merlin,
-  author = {Blankemeier, Louis and Kumar, Ashwin and Cohen, Joseph Paul and Liu, Jiaming and Liu, Longchao and Van Veen, Dave and Gardezi, Syed Jamal Safdar and Yu, Hongkun and Paschali, Magdalini and Chen, Zhihong and Delbrouck, Jean-Benoit and Reis, Eduardo and Holland, Robbie and Truyts, Cesar and Bluethgen, Christian and Wu, Yufu and Lian, Long and Jensen, Malte Engmann Kjeldskov and Ostmeier, Sophie and Varma, Maya and Valanarasu, Jeya Maria Jose and Fang, Zhongnan and Huo, Zepeng and Nabulsi, Zaid and Ardila, Diego and Weng, Wei-Hung and Amaro Junior, Edson and Ahuja, Neera and Fries, Jason and Shah, Nigam H. and Zaharchuk, Greg and Willis, Marc and Yala, Adam and Johnston, Andrew and Boutin, Robert D. and Wentland, Andrew and Langlotz, Curtis P. and Hom, Jason and Gatidis, Sergios and Chaudhari, Akshay S.},
-  title   = {Merlin: a computed tomography vision-language foundation model and dataset},
-  journal = {Nature},
-  year    = {2026},
-  doi     = {10.1038/s41586-026-10181-8},
-  url     = {https://doi.org/10.1038/s41586-026-10181-8}
-}
-```
+> Blankemeier L, Kumar A, et al. Merlin: a computed tomography
+> vision–language foundation model and dataset. *Nature* (2026).
+> https://doi.org/10.1038/s41586-026-10181-8
