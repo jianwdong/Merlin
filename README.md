@@ -126,9 +126,8 @@ see [webapp/README.md](webapp/README.md).
   [original repository](https://github.com/StanfordMIMI/Merlin). Stanford's
   original README, including how to use Merlin from Python and how to request
   the Merlin dataset, is kept in [MERLIN_README.md](MERLIN_README.md).
-- This project, by [Jian W. Dong](https://jianwdong.github.io), adds the
-  reader in the [`webapp`](webapp) folder, released under the MIT License
-  (see [webapp/LICENSE](webapp/LICENSE)).
+- This project adds the reader in the [`webapp`](webapp) folder, released
+  under the MIT License (see [webapp/LICENSE](webapp/LICENSE)).
 - Stanford's model and code are also released under the MIT License (see
   [LICENSE](LICENSE)).
 - If you use Merlin in your work, please cite the paper: Blankemeier L,
