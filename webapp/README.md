@@ -61,7 +61,7 @@ conda create -y -n merlin python=3.10
 conda run -n merlin python -m pip install -e . -r webapp/requirements.txt
 ```
 
-After that, double-click `webapp/start_mac.command` in Finder. It starts the server in a
+After that, double-click `webapp/start_merlin_reader.command` in Finder. It starts the server in a
 Terminal window, opens the page in your default browser when the server is ready, and
 stops the server when you close that window. To use a different Python, set
 `MERLIN_PYTHON`; to use another port, set `MERLIN_PORT`.

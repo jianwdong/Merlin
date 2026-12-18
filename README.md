@@ -77,7 +77,7 @@ trainee or researcher can use without writing any code.
 
 ## Use it
 
-1. In the `webapp` folder, double-click **`start_mac.command`**. A Terminal
+1. In the `webapp` folder, double-click **`start_merlin_reader.command`**. A Terminal
    window opens; leave it open while you work. Your browser then opens the
    reader. The first time, the models download before the page says
    **Ready**.
@@ -88,7 +88,7 @@ trainee or researcher can use without writing any code.
    **Generate report**.
 4. When you're done, close the Terminal window to stop the reader.
 
-If macOS won't open `start_mac.command` because it comes from an unidentified
+If macOS won't open `start_merlin_reader.command` because it comes from an unidentified
 developer, open **System Settings › Privacy & Security** and click
 **Open Anyway**.
 
