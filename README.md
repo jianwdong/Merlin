@@ -50,7 +50,7 @@ trainee or researcher can use without writing any code.
   The draft report needs **32 GB of memory** on a Mac, or 16 GB or more on
   the graphics card; everything else needs much less. Windows has not been
   tested.
-- Free disk space: a few GB for the main models, plus 25 GB for the report
+- Free disk space: a few GB for the main models, plus 28.5 GB for the report
   model if you use it. The models download the first time you need them.
 - Patience. Encoding a scan takes a moment, and the report is written one
   section at a time.
@@ -77,7 +77,7 @@ trainee or researcher can use without writing any code.
 
 ## Use it
 
-1. In the `webapp` folder, double-click **`start_merlin_reader.command`**. A Terminal
+1. In the `webapp` folder, double-click **`start_merlin.command`**. A Terminal
    window opens; leave it open while you work. Your browser then opens the
    reader. The first time, the models download before the page says
    **Ready**.
@@ -88,7 +88,7 @@ trainee or researcher can use without writing any code.
    **Generate report**.
 4. When you're done, close the Terminal window to stop the reader.
 
-If macOS won't open `start_merlin_reader.command` because it comes from an unidentified
+If macOS won't open `start_merlin.command` because it comes from an unidentified
 developer, open **System Settings › Privacy & Security** and click
 **Open Anyway**.
 

@@ -1251,7 +1251,7 @@ ${results}
     const error = rs === "error" ? `<div class="error-box" style="margin:0 0 8px">${escapeHtml(s.report.detail)}</div>` : "";
     const disabled = !s || s.state !== "ready" ? "disabled" : "";
     box.innerHTML = error +
-      `<p class="note" style="margin-bottom:8px">The report model is not loaded. The first time, it downloads a 25 GB checkpoint ` +
+      `<p class="note" style="margin-bottom:8px">The report model is not loaded. The first time, it downloads a 28.5 GB checkpoint ` +
       `(plus RadLLaMA's small configuration files); after that, loading takes a few minutes and uses about 16 GB of memory.</p>` +
       `<button class="btn primary" id="loadReport" type="button" ${disabled}>${rs === "error" ? "Try again" : "Load report model"}</button>`;
     $("loadReport").onclick = async () => {

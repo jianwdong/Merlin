@@ -32,9 +32,12 @@ python webapp/server.py
 
 Then open <http://127.0.0.1:7862>. (The NV-Reason-CT reader uses 7860 and the MedGemma
 reader 7861, so all three can run at once.) The first start downloads Merlin's image and
-text encoders, the five-year model, Clinical-Longformer and ImageNet ResNet-152 weights,
-a few GB in all. Merlin's own checkpoints go to `merlin/models/checkpoints`; the others go
-to `~/.cache`.
+text encoders, the five-year model and Clinical-Longformer, about 2.2 GB in all, into the
+Hugging Face cache: `~/.cache/huggingface/hub`, or the folder in `HF_HUB_CACHE` if you set
+it, for example to an external drive. Merlin looks for its own checkpoints in
+`merlin/models/checkpoints`, so the reader puts links to them there; a real file already in
+that folder is used as it is. Merlin's code would also download ImageNet ResNet-152 weights
+and then overwrite all of them; the reader skips that download.
 
 | Hardware | Notes |
 |---|---|
@@ -61,7 +64,7 @@ conda create -y -n merlin python=3.10
 conda run -n merlin python -m pip install -e . -r webapp/requirements.txt
 ```
 
-After that, double-click `webapp/start_merlin_reader.command` in Finder. It starts the server in a
+After that, double-click `webapp/start_merlin.command` in Finder. It starts the server in a
 Terminal window, opens the page in your default browser when the server is ready, and
 stops the server when you close that window. To use a different Python, set
 `MERLIN_PYTHON`; to use another port, set `MERLIN_PORT`.
@@ -124,7 +127,7 @@ The scan is encoded once; every tab reuses that encoding.
 ### Report model memory
 
 Merlin's published loader downloads RadLLaMA-7B, builds it in float32 (28 GB) and then
-overwrites every weight from Merlin's own 25 GB checkpoint, so it needs about 55 GB of
+overwrites every weight from Merlin's own 28.5 GB checkpoint, so it needs about 55 GB of
 RAM. The default `--report-loader lowmem` builds the same modules with the language model
 as empty placeholders (using `accelerate.init_empty_weights`), memory-maps the checkpoint
 and fills the language model in float16 (bfloat16 on CPU). The parameter names are the

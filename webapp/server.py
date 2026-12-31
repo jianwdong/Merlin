@@ -16,6 +16,8 @@ import os
 
 # Let operations that Apple's MPS backend lacks (some 3D pooling ops) fall back to the CPU.
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+# Without this, Transformers downloads a second, converted copy of Clinical-Longformer in the background.
+os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
 
 import argparse  # noqa: E402
 import atexit  # noqa: E402
@@ -25,6 +27,7 @@ import hashlib  # noqa: E402
 import json  # noqa: E402
 import queue  # noqa: E402
 import shutil  # noqa: E402
+import signal  # noqa: E402
 import sys  # noqa: E402
 import tempfile  # noqa: E402
 import threading  # noqa: E402
@@ -135,6 +138,34 @@ def skip_activation_checkpointing():
     i3res.checkpoint = _Direct
 
 
+def skip_imagenet_download():
+    """Merlin builds its image encoder from torchvision's ImageNet ResNet-152, then overwrites every
+    weight from its own checkpoint (both loads are strict). Build the same network without
+    downloading the ImageNet weights. The loaded model is identical."""
+    import torchvision
+
+    build = torchvision.models.resnet152
+    torchvision.models.resnet152 = lambda *args, **kwargs: build(weights=None)
+
+
+def link_checkpoint(name):
+    """Keep one copy of Merlin's checkpoints, in the Hugging Face cache (HF_HUB_CACHE, by default
+    ~/.cache/huggingface/hub), like every other model. Merlin's loader looks in
+    merlin/models/checkpoints and downloads there if the file is missing, so put a link there.
+    Returns the path Merlin loads."""
+    from huggingface_hub import hf_hub_download
+    from merlin.models import load as merlin_load
+
+    path = Path(merlin_load.__file__).resolve().parent / "checkpoints" / name
+    if path.exists() and not path.is_symlink():
+        return path  # a real file from an earlier version of the reader or from Merlin itself
+    cached = hf_hub_download(merlin_load.REPO_ID, name)
+    path.parent.mkdir(exist_ok=True)
+    path.unlink(missing_ok=True)
+    path.symlink_to(cached)
+    return path
+
+
 def pick_device(requested):
     if requested != "auto":
         return requested
@@ -152,7 +183,7 @@ class Engine:
       Clinical-Longformer text encoder used for zero-shot findings.
     * five_year: Merlin(FiveYearPred=True) — six five-year disease probabilities.
     * report: Merlin's report-generation model (image encoder + RadLLaMA-7B with LoRA), loaded
-      only when asked for because it needs a 25 GB download and about 16 GB of memory.
+      only when asked for because it needs a 28.5 GB download and about 16 GB of memory.
     """
 
     def __init__(self, device, mock, report_loader, force_report):
@@ -178,8 +209,13 @@ class Engine:
                 return
             from merlin import Merlin
 
+            from merlin.models.load import MODEL_CONFIGS
+
             skip_activation_checkpointing()
+            skip_imagenet_download()
             self.detail = "Loading Merlin image and text encoders (first run downloads the weights)"
+            for task in ("default", "five_year_disease_prediction"):
+                link_checkpoint(MODEL_CONFIGS[task]["checkpoint"])
             core = Merlin()
             self.core = core.eval().to(self.device)
             self.detail = "Loading the five-year disease model"
@@ -211,7 +247,7 @@ class Engine:
                 time.sleep(1.5)
                 self.report_state, self.report_detail = "ready", "Mock report model"
                 return
-            self.report_detail = "Downloading or reading the 25 GB report checkpoint (first time takes a while)"
+            self.report_detail = "Downloading or reading the 28.5 GB report checkpoint (first time takes a while)"
             dtype = torch.bfloat16 if self.device == "cpu" else torch.float16
             if self.report_loader == "official":
                 model = load_report_official(dtype)
@@ -277,7 +313,9 @@ class Engine:
 def load_report_official(dtype):
     """Merlin(RadiologyReport=True) exactly as published. Needs about twice the model size in RAM."""
     from merlin import Merlin
+    from merlin.models.load import MODEL_CONFIGS
 
+    link_checkpoint(MODEL_CONFIGS["report_generation"]["checkpoint"])
     model = Merlin(RadiologyReport=True).model
     model.decode_text.text_decoder.to(dtype)
     return model
@@ -300,17 +338,13 @@ def load_report_lowmem(dtype, progress):
         ModifiedImageEncoder,
         TextDecoder,
     )
-    from merlin.utils import download_file
     from peft import LoraConfig, get_peft_model
     from torch import nn
     from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 
     name = merlin_load.MODEL_CONFIGS["report_generation"]["checkpoint"]
-    local_dir = Path(merlin_load.__file__).resolve().parent / "checkpoints"
-    path = local_dir / name
-    if not path.exists():
-        progress("Downloading the 25 GB report checkpoint from Hugging Face (one time)")
-        download_file(repo_id=merlin_load.REPO_ID, filename=name, local_dir=str(local_dir))
+    progress("Finding the 28.5 GB report checkpoint (the first time, it is downloaded from Hugging Face)")
+    path = link_checkpoint(name)
 
     progress("Building the report model")
     model = Clip3DForTextGeneration.__new__(Clip3DForTextGeneration)
@@ -920,6 +954,20 @@ def sse(payload):
 # --------------------------------------------------------------------------------------
 
 
+def exit_cleanly_on_signals():
+    """Closing the Terminal window ends the server with SIGHUP or SIGTERM. By default both kill Python
+    on the spot (uvicorn passes SIGTERM on once it has shut down), so the uploads would be left behind."""
+    signals = [getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasattr(signal, name)]
+
+    def stop(*_):
+        for s in signals:
+            signal.signal(s, signal.SIG_IGN)  # a second one must not interrupt the clean-up
+        sys.exit(0)
+
+    for s in signals:
+        signal.signal(s, stop)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--host", default="127.0.0.1", help="Use 0.0.0.0 only on a trusted network")
@@ -934,6 +982,7 @@ def main():
     engine = Engine(pick_device(args.device), args.mock, args.report_loader, args.force_report)
     upload_root = Path(tempfile.mkdtemp(prefix="merlin_reader_"))
     atexit.register(shutil.rmtree, upload_root, True)
+    exit_cleanly_on_signals()
     store = CaseStore(upload_root)
 
     threading.Thread(target=engine.load, daemon=True).start()
