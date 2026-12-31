@@ -2,6 +2,8 @@
 
 **Drag an abdominal CT into your browser, see exactly what the AI is looking at, and get its findings, risk scores and a draft report, all on your own computer.**
 
+![The reader with a sample CT loaded and Merlin's findings scored](assets/reader.png)
+
 Stanford's [Merlin](https://www.nature.com/articles/s41586-026-10181-8) is an
 AI model that looks at a whole abdominal CT in 3D. It learned from Stanford
 CTs paired with their radiology reports and the patients' diagnosis codes. It
@@ -42,18 +44,20 @@ trainee or researcher can use without writing any code.
 - **Writes a draft report.** On request, Merlin writes a findings report one
   organ system at a time. All results come from Stanford's original weights.
 - **Keeps scans private.** Everything runs on the computer you start it on.
-  Nothing is uploaded.
+  Nothing is uploaded, and the reader deletes its temporary copies when you
+  close it.
 
 ## What you need
 
 - A Mac with Apple silicon, or a Linux computer with an NVIDIA graphics card.
   The draft report needs **32 GB of memory** on a Mac, or 16 GB or more on
-  the graphics card; everything else needs much less. Windows has not been
-  tested.
-- Free disk space: a few GB for the main models, plus 28.5 GB for the report
-  model if you use it. The models download the first time you need them.
-- Patience. Encoding a scan takes a moment, and the report is written one
-  section at a time.
+  the graphics card; everything else used under 6 GB on an M2 Max. The draft
+  report has not been tested on a Mac yet, and Windows has not been tested.
+- Free disk space: about 4 GB for the main models and the software, plus
+  28.5 GB for the report model if you use it. The models download the first
+  time you need them.
+- A little patience. On the M2 Max, the main results appear about 10 seconds
+  after you drop in a scan. The report is written one section at a time.
 
 ## Set it up on a Mac (one time)
 
@@ -127,7 +131,9 @@ see [webapp/README.md](webapp/README.md).
   original README, including how to use Merlin from Python and how to request
   the Merlin dataset, is kept in [MERLIN_README.md](MERLIN_README.md).
 - This project adds the reader in the [`webapp`](webapp) folder, released
-  under the MIT License (see [webapp/LICENSE](webapp/LICENSE)).
+  under the MIT License (see [webapp/LICENSE](webapp/LICENSE)). The scan in
+  the picture above is a sample from
+  [NVIDIA's NV-Reason-CT repository](https://github.com/NVIDIA-Medtech/NV-Reason-CT).
 - Stanford's model and code are also released under the MIT License (see
   [LICENSE](LICENSE)).
 - If you use Merlin in your work, please cite the paper: Blankemeier L,
